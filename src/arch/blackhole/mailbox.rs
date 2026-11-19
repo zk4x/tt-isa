@@ -289,9 +289,13 @@ pub mod trace {
     }
 }
 
-/// Most instructions a role program may hold. The runner also checks that the
-/// named range is inside [`crate::arch::blackhole::l1::PROGRAM_CACHE`].
-pub const MAX_WORDS: u32 = 8192;
+/// A loose upper bound on the instructions a role program may hold. The
+/// authoritative check is that the program's range lies inside
+/// [`crate::arch::blackhole::l1::PROGRAM_CACHE`], which is what bounds a program
+/// the way tt-metal's L1 program region does (`MEM_MAX_KERNEL_SIZE` is
+/// 1497 KiB on Blackhole, `dev_mem_map.h:79-80`); a fixed slot would cap a role
+/// far below that, and a kernel that loops over its work needs no such cap.
+pub const MAX_WORDS: u32 = 65536;
 
 /// Where the firmware copies `Dst` rows for the host to read.
 ///
