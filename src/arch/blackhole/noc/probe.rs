@@ -7,35 +7,35 @@
 //! values, issues, then waits for completion the way the request class needs and
 //! records what it saw.
 //!
-//! Everything is staged in the initiating tile's L1 at addresses clear of the
-//! image (0), the mailbox (`mailbox::MAILBOX_BASE`) and the other probes.
+//! Everything is staged in the initiating tile's L1 at addresses in the data
+//! arena (`l1::DATA`), clear of the image and the mailbox.
 
 use super::niu::initiator::*;
 
 /// Script header: word 0 the number of requests (at most [`MAX_REQUESTS`]),
 /// word 1 the spin budget (polls of a completion counter before a request is
 /// reported as timed out).
-pub const SCRIPT: u64 = 0x2_0000;
+pub const SCRIPT: u64 = crate::arch::blackhole::l1::DATA.base;
 pub const MAX_REQUESTS: u32 = 8;
 /// First request record.
 pub const REQUESTS: u64 = SCRIPT + 0x10;
 /// Bytes per request record.
 pub const REQUEST_STRIDE: u64 = 0x40;
 /// Result records.
-pub const RESULTS: u64 = 0x2_1000;
+pub const RESULTS: u64 = SCRIPT + 0x1000;
 pub const RESULT_STRIDE: u64 = 0x20;
 /// One breadcrumb word, `(request << 8) | phase`, published with a fence before
 /// each phase: after a hang it names the phase that never finished.
-pub const STAGE: u64 = 0x2_1800;
+pub const STAGE: u64 = SCRIPT + 0x1800;
 /// Register snapshots, one per request, taken only for a [`flag::PARTIAL`]
 /// request: the ten initiator words ([`REGISTERS`] order) read back once the
 /// request has completed, so a host gate can say which registers kept the value
 /// software wrote (`step118`).
-pub const SNAPSHOTS: u64 = 0x2_1900;
+pub const SNAPSHOTS: u64 = SCRIPT + 0x1900;
 /// Bytes per snapshot record.
 pub const SNAPSHOT_STRIDE: u64 = 0x40;
 /// Where the host stages source data and atomic response words, per probe.
-pub const DATA: u64 = 0x2_2000;
+pub const DATA: u64 = SCRIPT + 0x2000;
 
 /// The registers of a request record, in the order the image writes them. The
 /// last is written only for a multicast ([`kind::MULTICAST`]).
@@ -167,7 +167,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_regions_are_disjoint_and_clear_of_the_image_and_mailbox() {
+    fn the_regions_are_disjoint_and_inside_the_data_arena() {
+        let arena = crate::arch::blackhole::l1::DATA;
         let regions = [
             (SCRIPT, REQUESTS + MAX_REQUESTS as u64 * REQUEST_STRIDE),
             (RESULTS, RESULTS + MAX_REQUESTS as u64 * RESULT_STRIDE),
@@ -176,11 +177,7 @@ mod tests {
             (DATA, DATA + 0x1000),
         ];
         for (i, a) in regions.iter().enumerate() {
-            assert!(
-                a.0 >= crate::arch::blackhole::dm::IMAGE_BASE
-                    + crate::arch::blackhole::dm::IMAGE_MAX
-            );
-            assert!(a.1 <= crate::arch::blackhole::mailbox::MAILBOX_BASE);
+            assert!(arena.contains(a.0, a.1 - a.0), "{a:x?} is outside the arena");
             for b in &regions[i + 1..] {
                 assert!(a.1 <= b.0 || b.1 <= a.0, "{a:x?} overlaps {b:x?}");
             }

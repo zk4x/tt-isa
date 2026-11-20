@@ -26,10 +26,12 @@ use crate::cfg::{ConfigBank, ConfigField};
 /// (`tt-firmware/src/bin/tag_search_b.rs`), shared with the host test so the two
 /// cannot disagree. All of it lies in the data arena (`l1::DATA`).
 pub mod probe {
+    use crate::arch::blackhole::l1;
+
     /// Script header: word 0 is the number of steps; word 1 is non-zero for
     /// blind mode (no `Config` loads, a simulator diagnostic); word 2 is non-zero
     /// to skip the disarm before and after the steps.
-    pub const SCRIPT: u64 = 0x2_0000;
+    pub const SCRIPT: u64 = l1::DATA.base;
     /// Most steps one run executes.
     pub const MAX_STEPS: u32 = 16;
     /// First step.
@@ -39,17 +41,17 @@ pub mod probe {
     pub const STEP_STRIDE: u64 = 0x100;
     /// Where the results go; per step, word 0 is the loaded value and words
     /// 1..=8 are `Config[212..=219]` read back after the writes.
-    pub const RESULTS: u64 = 0x2_2000;
+    pub const RESULTS: u64 = SCRIPT + 0x2000;
     /// Bytes per result record.
     pub const RESULT_STRIDE: u64 = 0x40;
     /// Where the host stages tags, validity vectors and bit vectors.
-    pub const DATA: u64 = 0x3_0000;
+    pub const DATA: u64 = SCRIPT + 0x1_0000;
     /// Nops between the last `Config` store and the load it should trigger.
     pub const SETTLE_NOPS: u32 = 64;
     /// Progress breadcrumb, one word: `(step << 8) | phase`. The probe publishes
     /// it (with a fence) before each phase, so after a hang the last value shows
     /// which phase of which step never completed.
-    pub const STAGE: u64 = 0x2_2800;
+    pub const STAGE: u64 = SCRIPT + 0x2800;
 
     /// Phases of one step, in order, then the run-level ones.
     pub mod phase {

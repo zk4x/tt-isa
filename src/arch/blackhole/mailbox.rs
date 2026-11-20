@@ -5,15 +5,19 @@
 //! `tt-isa` is `no_std` with no dependencies: it is the one crate both targets
 //! can share.
 //!
-//! The mailbox sits at 1 MiB into L1, clear of every core's default reset PC
-//! (the highest is NC's at `0x1_2000`) with a wide margin for code growth.
+//! The mailbox sits at 128 KiB into L1, immediately above the images, the way
+//! tt-metal packs its system reservations at the bottom of L1 (`MEM_MAP_END`,
+//! `dev_mem_map.h`): the whole low block is system-owned and the kernel config
+//! block and the data arena follow it.
 
 /// Byte offset of the mailbox within a tile's L1.
 pub mod guard;
 
 use crate::arch::{Arch, blackhole::Blackhole};
 
-pub const MAILBOX_BASE: u64 = 0x0010_0000;
+/// First byte past the image area: B's mover image, the three role slots and
+/// NC's image fill `0..MAILBOX_BASE` (`crate::arch::blackhole::l1`).
+pub const MAILBOX_BASE: u64 = 0x0002_0000;
 
 /// Offsets of the words the firmware runtime itself writes, from whichever base
 /// the image was linked with: [`MAILBOX_BASE`] for Tensix images,
@@ -90,8 +94,8 @@ pub const GENERATION: u64 = MAILBOX_BASE + 0x38;
 /// runs.
 pub const ACK: u64 = MAILBOX_BASE + 0x3C;
 
-/// The program's first word: an L1 address in the program cache
-/// (`crate::arch::blackhole::l1::PROGRAM_CACHE`), placed there by the host and named, with
+/// The program's first word: an L1 address in the kernel config block
+/// (`crate::arch::blackhole::l1::KERNEL_CONFIG`), placed there by the host and named, with
 /// [`PROGRAM_LEN`], by whoever starts the run -- the host, or the data mover's
 /// `KERNEL` entry (`crate::arch::blackhole::dm::op::KERNEL`). There is no fixed slot: the runner
 /// refuses a zero address, or one outside the cache region. This is tt-metal's
@@ -196,10 +200,11 @@ pub mod loops {
 /// Where the host points the timestamper's event buffer, 1024 events. Sized
 /// for a profiled list (`trace`): the mover records two events per list entry
 /// or record, never per expanded move, and each role three per run, so a full
-/// list of records with a kernel apiece fits. Programs live above it in
-/// [`crate::arch::blackhole::l1::PROGRAM_CACHE`], named by their launch message, not staged in a
-/// mailbox (tt-metal's `kernel_text_offset`).
-pub const TRACE_BUFFER: u64 = 0x0014_0000;
+/// list of records with a kernel apiece fits. Programs live above it in the
+/// kernel config block (`crate::arch::blackhole::l1::KERNEL_CONFIG`), named by
+/// their launch message, not staged in a mailbox (tt-metal's
+/// `kernel_text_offset`).
+pub const TRACE_BUFFER: u64 = MAILBOX_BASE + 0x1_C000;
 /// Bytes in [`TRACE_BUFFER`].
 pub const TRACE_BUFFER_BYTES: u64 = 1024 * crate::tensix::TIMESTAMP_EVENT_BYTES;
 
@@ -290,11 +295,12 @@ pub mod trace {
 }
 
 /// A loose upper bound on the instructions a role program may hold. The
-/// authoritative check is that the program's range lies inside
-/// [`crate::arch::blackhole::l1::PROGRAM_CACHE`], which is what bounds a program
-/// the way tt-metal's L1 program region does (`MEM_MAX_KERNEL_SIZE` is
-/// 1497 KiB on Blackhole, `dev_mem_map.h:79-80`); a fixed slot would cap a role
-/// far below that, and a kernel that loops over its work needs no such cap.
+/// authoritative check is that the program's range lies inside L1 above the
+/// system block ([`crate::arch::blackhole::l1::program_fits`]), which is what
+/// bounds a program the way tt-metal's L1 program region does
+/// (`MEM_MAX_KERNEL_SIZE` is 1497 KiB on Blackhole, `dev_mem_map.h:79-80`); a
+/// fixed slot would cap a role far below that, and a kernel that loops over its
+/// work needs no such cap.
 pub const MAX_WORDS: u32 = 65536;
 
 /// Where the firmware copies `Dst` rows for the host to read.
@@ -348,7 +354,7 @@ pub mod launch {
     use crate::arch::blackhole::Blackhole;
 
     /// First role launch mailbox, clear of the single-core mailbox and its dump.
-    pub const BASE: u64 = 0x0011_0000;
+    pub const BASE: u64 = super::MAILBOX_BASE + 0xA000;
     /// Distance between launch mailboxes: room for the message and the dump.
     pub const STRIDE: u64 = 0x4000;
 

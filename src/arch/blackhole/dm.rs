@@ -277,8 +277,8 @@ pub mod op {
     /// Run the tile's resident roles once: `[KERNEL, generation, a0, l0, a1,
     /// l1, a2, l2]`. The mover waits for every move before it; then, for each
     /// role `t` whose `at` is non-zero, writes `at` and `lt` to its mailbox's
-    /// `PROGRAM_ADDR` and `PROGRAM_LEN` -- a program resident in the program
-    /// cache (`crate::arch::blackhole::l1::PROGRAM_CACHE`) -- and then `generation` to all three
+    /// `PROGRAM_ADDR` and `PROGRAM_LEN` -- a program resident in the kernel
+    /// config block (`crate::arch::blackhole::l1::KERNEL_CONFIG`) -- and then `generation` to all three
     /// `GENERATION`s (`crate::arch::blackhole::mailbox::launch`), and waits until each has
     /// acknowledged it, or reports [`super::error::ROLE`] if one panics. With
     /// every `at` zero the roles run what the host staged. So a whole op, of
@@ -876,7 +876,7 @@ impl Entry {
             if w[1] == 0 {
                 return Err(error::GENERATION);
             }
-            let cache = crate::arch::blackhole::l1::PROGRAM_CACHE;
+            let cache = crate::arch::blackhole::l1::program_fits;
             let mut programs = [(0, 0); 3];
             for (t, p) in programs.iter_mut().enumerate() {
                 let (at, len) = (w[2 + 2 * t], w[3 + 2 * t]);
@@ -890,7 +890,7 @@ impl Entry {
                 let bytes = words as u64 * 4;
                 if at % 16 != 0
                     || words > crate::arch::blackhole::mailbox::MAX_WORDS
-                    || !cache.contains(at as u64, bytes)
+                    || !cache(at as u64, bytes)
                 {
                     return Err(error::PROGRAM);
                 }
@@ -1295,7 +1295,7 @@ mod tests {
     #[test]
     fn launch_and_kernel_wait_decode_as_kernel_halves() {
         use super::*;
-        let at = crate::arch::blackhole::l1::PROGRAM_CACHE.base as u32;
+        let at = crate::arch::blackhole::l1::KERNEL_CONFIG.base as u32;
         let launch = [op::LAUNCH, 7, at, 4, 0, 0, at + 64, 8];
         assert_eq!(
             Entry::decode(0xFF, launch),
@@ -1532,7 +1532,8 @@ mod tests {
         assert!(Entry::decode(ALL, end_half).is_ok());
         end_half[3] += 16;
         assert!(Entry::decode(ALL, end_half).is_err());
-        let copy_half = [op::COPY_HALFWORDS, 0x2_0012, 0x2_1052, 1024, 0, 2, 0, 0];
+        let arena = crate::arch::blackhole::l1::DATA.base as u32;
+        let copy_half = [op::COPY_HALFWORDS, arena + 0x12, arena + 0x1052, 1024, 0, 2, 0, 0];
         assert!(matches!(
             Entry::decode(ALL, copy_half),
             Ok(Entry::CopyWords {
@@ -1575,7 +1576,7 @@ mod tests {
             })
         );
         // Resident programs: inside the cache, aligned, no longer than a slot.
-        let at = crate::arch::blackhole::l1::PROGRAM_CACHE.base as u32;
+        let at = crate::arch::blackhole::l1::KERNEL_CONFIG.base as u32;
         assert_eq!(
             Entry::decode(ALL, [op::KERNEL, 7, at, 10, 0, 0, at + 64, 3]),
             Ok(Entry::Kernel {

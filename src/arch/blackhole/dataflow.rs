@@ -211,7 +211,7 @@ pub fn program(address: u32, length: u32) -> bool {
     length & STREAMED == 0
         && address % 16 == 0
         && words <= mailbox::MAX_WORDS
-        && l1::PROGRAM_CACHE.contains(address as u64, words as u64 * 4)
+        && l1::program_fits(address as u64, words as u64 * 4)
 }
 pub fn packet_length(header: [u32; 8]) -> Result<usize, u32> {
     if header[0] != dm::op::PAIR

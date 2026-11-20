@@ -491,10 +491,11 @@ mod tests {
                 + crate::arch::blackhole::mailbox::MAILBOX_SIZE
                 <= Bh::L1_SIZE
         );
-        assert!(
-            crate::arch::blackhole::l1::DATA.end <= crate::arch::blackhole::l1::PROGRAM_CACHE.base
+        assert_eq!(
+            crate::arch::blackhole::l1::DATA.base,
+            crate::arch::blackhole::l1::KERNEL_CONFIG.end
         );
-        assert_eq!(crate::arch::blackhole::l1::PROGRAM_CACHE.end, Bh::L1_SIZE);
+        assert_eq!(crate::arch::blackhole::l1::DATA.end, Bh::L1_SIZE);
     }
 
     type Qsr = quasar::Quasar;
