@@ -70,8 +70,8 @@ pub const KERNEL_CONFIG_MIN: u64 = 69 * 1024;
 /// buffers, placed by the planner.
 ///
 /// This is the smallest arena: a module whose program block is exactly
-/// [`KERNEL_CONFIG_MIN`] starts its rings here. A module whose programs do not
-/// fit moves its own arena up by the difference, so the rings always begin at
+/// [`KERNEL_CONFIG_MIN`] starts its CBs here. A module whose programs do not
+/// fit moves its own arena up by the difference, so the CBs always begin at
 /// its `program_end` (the top of its block).
 pub const DATA: Region = Region {
     name: "data arena",

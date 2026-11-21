@@ -2,7 +2,7 @@
 //!
 //! Everything the firmware and the fabric reserve is named here, in tt-metal's
 //! vocabulary (`dev_mem_map.h`), and everything above [`MAP_END`](crate::arch::quasar::l1::MAP_END) is free for
-//! tile data: buffers, dataflow-buffer rings and the kernel-config region the
+//! tile data: buffers, dataflow buffers and the kernel-config region the
 //! host fills. Kernels never name an address in [`DATA`](crate::arch::quasar::l1::DATA): the caller declares
 //! what it needs and the planner places it there.
 //!
@@ -54,7 +54,7 @@ pub const MAILBOX: Region = Region {
     end: mailbox::MAILBOX_END,
 };
 
-/// `MEM_LLK_DEBUG_BASE` .. + `MEM_LLK_DEBUG_SIZE` (1 KiB): the LLK's debug ring,
+/// `MEM_LLK_DEBUG_BASE` .. + `MEM_LLK_DEBUG_SIZE` (1 KiB): the LLK's debug buffer,
 /// rounded up to 32 bytes after the mailbox (`dev_mem_map.h:95`).
 pub const LLK_DEBUG: Region = Region {
     name: "LLK debug",
@@ -170,7 +170,7 @@ pub const KERNEL_CONFIG: Region = Region {
     end: MAP_END + 100 * 1024,
 };
 
-/// The rest of L1: every buffer, dataflow-buffer ring and staging area, placed by
+/// The rest of L1: every buffer, dataflow buffer and staging area, placed by
 /// the planner.
 pub const DATA: Region = Region {
     name: "data arena",

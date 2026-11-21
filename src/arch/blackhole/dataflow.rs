@@ -259,7 +259,7 @@ mod tests {
     }
     /// Reservations of `count` pages, every counter position across the wrap:
     /// room is exactly `capacity - used`, ready exactly `used`, and a count the
-    /// ring cannot hold is never granted.
+    /// CB cannot hold is never granted.
     #[test]
     fn contiguous_reservations_wrap_at_every_position() {
         for capacity in [1u16, 2, 3, 15, 16, 17, 192] {
@@ -281,7 +281,7 @@ mod tests {
                 }
             }
         }
-        // More in use than the ring holds is a corrupt counter: nothing fits.
+        // More in use than the CB holds is a corrupt counter: nothing fits.
         assert!(!room(5, 0, 4, 0));
         assert!(!room(0, 1, 4, 1));
     }

@@ -125,7 +125,7 @@ pub const BARRIER_RET: u64 = MAILBOX_BASE + 0x80;
 const _: () = assert!(BARRIER_COUNTER % 16 == BARRIER_POLL % 16);
 
 /// The mover's list queue (`hardware-coverage.md` X4a): the host writes a
-/// list into the ring of entries at [`LIST`] (never across its end), a slot
+/// list into the buffer of entries at [`LIST`] (never across its end), a slot
 /// `(first entry, entries)` into [`QUEUE_SLOTS`], and then bumps
 /// [`QUEUE_HEAD`]; the mover runs queued lists in order, bumping
 /// [`QUEUE_DONE`] after each. So the host enqueues and goes on, and waits only
@@ -223,7 +223,7 @@ pub mod op {
     /// 0 for the input credits, 1 for the output's, 2 for a transfer's
     /// ([`crate::arch::blackhole::dataflow::Stream`]).
     pub const CB: u32 = 0x42;
-    /// NC descriptor: run immutable writer entries from B's list ring.
+    /// NC descriptor: run immutable writer entries from B's list buffer.
     pub const SHARED: u32 = 0x43;
     /// B waits on a counter: `[RELEASED, target_u16, which, 0, ...]`
     /// ([`crate::arch::blackhole::dataflow::Release`]). `which` 0 waits for `target` output
@@ -419,7 +419,7 @@ pub const TRACE_CHUNK: u64 = 0x1_9100;
 pub const TRACE_CHUNK_ENTRIES: u32 = 64;
 const _: () = assert!(SCRATCH + TILE_SLOT <= 0x2_0000);
 
-/// One tile's data mover, by core: where its image, mailbox, list ring,
+/// One tile's data mover, by core: where its image, mailbox, list buffer,
 /// scratch and trace chunk live. B's are this module's constants; NC's are
 /// [`nc`]'s. Both speak the same protocol, so NC's mailbox is B's layout
 /// moved ([`Mover::at`]).
@@ -516,12 +516,12 @@ impl Mover {
     }
 }
 
-/// RISCV NC's mover: where its image, list ring, scratch and mailbox live.
+/// RISCV NC's mover: where its image, list buffer, scratch and mailbox live.
 ///
 /// NC's own slot, from its default reset PC (`0x1_2000`) to the mover's list
 /// (`0x1_4000`), is 8 KiB, and the mover image is twice that. So the image
 /// lives in the free L1 between B's mover area and the data arena
-/// ([`crate::arch::blackhole::l1::NC_IMAGE`]), its list ring, scratch and trace chunk in the
+/// ([`crate::arch::blackhole::l1::NC_IMAGE`]), its list buffer, scratch and trace chunk in the
 /// mailbox region's free stretch below the role mailboxes -- the program
 /// cache keeps all of the top of L1, which a long column sum needs
 /// (`step21_one_launch`) -- and NC's reset PC holds a two-instruction jump to
@@ -543,7 +543,7 @@ pub mod nc {
     const _: () = assert!(
         IMAGE_BASE >= super::TRACE_CHUNK + super::TRACE_CHUNK_ENTRIES as u64 * super::ENTRY_BYTES
     );
-    /// NC's list ring, as [`super::LIST`] is B's: in the mailbox region, past
+    /// NC's list buffer, as [`super::LIST`] is B's: in the mailbox region, past
     /// the single-core mailbox's `Dst` dump (`crate::arch::blackhole::mailbox::DUMP`) and
     /// before the role mailboxes (`crate::arch::blackhole::mailbox::launch::BASE`).
     pub const LIST: u64 = crate::arch::blackhole::mailbox::MAILBOX_BASE + 0x4000;

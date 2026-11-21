@@ -170,6 +170,12 @@ pub mod niu {
 
     /// `NIU_MST_ATOMIC_RESP_RECEIVED` (`Counters.md`, index 0): 32 bits, wraps.
     pub const ATOMIC_RESP_RECEIVED: u64 = 0x0200;
+    /// `NIU_MST_RD_RESP_RECEIVED` (`Counters.md`, status index 2): every read
+    /// response that came back, cumulative from reset. A read barrier is
+    /// `RD_RESP_RECEIVED == RD_REQ_SENT` (`noc_nonblocking_api.h`,
+    /// `ncrisc_noc_reads_flushed`), not the per-ID `REQS_OUTSTANDING` counter:
+    /// that one is write/atomic completion and keeps a broadcast's `1 - n`.
+    pub const RD_RESP_RECEIVED: u64 = 0x0208;
     /// `NIU_MST_WR_ACK_RECEIVED` (`Counters.md`, index 1): one per write
     /// acknowledgement that reaches this NIU, 32 bits, wraps. A broadcast write
     /// with `NOC_CMD_RESP_MARKED` is acknowledged by *every* recipient, so this
