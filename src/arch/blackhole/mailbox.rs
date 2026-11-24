@@ -301,7 +301,16 @@ pub mod trace {
 /// (`MEM_MAX_KERNEL_SIZE` is 1497 KiB on Blackhole, `dev_mem_map.h:79-80`); a
 /// fixed slot would cap a role far below that, and a kernel that loops over its
 /// work needs no such cap.
-pub const MAX_WORDS: u32 = 65536;
+///
+/// It is a **constant, not a format field**: a record's `H_PROG_WORDS`, the
+/// launch message's `PROGRAM_LEN` and the RISC-V `words` are all `u32`, so
+/// nothing truncates above 65536. The value is the whole of L1 in words; the
+/// system block above which a program is placed shaves a little off the true
+/// maximum, and [`crate::arch::blackhole::l1::program_fits`] rejects what does
+/// not fit. 65536 words (256 KiB) was smaller than tt-metal's own 1497 KiB
+/// region and refused a 384 KiB straight-line body the compiler places and the
+/// firmware stages without trouble.
+pub const MAX_WORDS: u32 = (crate::arch::blackhole::Blackhole::L1_SIZE / 4) as u32;
 
 /// Where the firmware copies `Dst` rows for the host to read.
 ///
