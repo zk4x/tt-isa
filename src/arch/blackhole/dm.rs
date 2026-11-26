@@ -113,6 +113,17 @@ pub const IN_FLIGHT_CAP: u64 = MAILBOX_BASE + 0x5C;
 /// and NC's: the mover's `TXN`.
 pub const TXN_B: u8 = 2;
 pub const TXN_NC: u8 = 4;
+/// The transaction ID a post-launch download list runs under, on the executor's
+/// B. It must be disjoint from every role's (the compiled programs' `TXN` = 1
+/// and `TXN_MCAST` = 2, `src/mover.rs`), from the mover's own two, and from the
+/// dispatcher's (`dispatch.rs`: 5, 6, 7): the next generation's
+/// `noc::reset()` writes `CLEAR_OUTSTANDING` for every ID on both NIUs, so an ID
+/// shared with a role or a list whose acks land after its wait is the
+/// counter-underflow wedge class this constant exists to keep out. The asserts
+/// below and in `src/mover.rs` / `firmware/src/dispatch.rs` refuse the collision
+/// at compile time.
+pub const TXN_DOWNLOAD: u8 = 3;
+const _: () = assert!(TXN_DOWNLOAD != TXN_B && TXN_DOWNLOAD != TXN_NC);
 const _: () = assert!(IN_FLIGHT_CAP + 4 <= BARRIER_COUNTER);
 /// The barrier counter [`op::BARRIER`] increments, in the coordinating tile's
 /// mover mailbox; zeroed by the host before the session's first barrier.
