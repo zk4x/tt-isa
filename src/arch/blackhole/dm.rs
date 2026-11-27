@@ -191,6 +191,13 @@ const _: () = assert!(READ_FAST + 4 <= CAPS);
 /// A fresh random word each start, so an encoded entry left in L1 by an earlier run, or
 /// made for another mover, fails the card's check. Ignored by an image without `fast-reads`.
 pub const ENCODE_KEY: u64 = MAILBOX_BASE + 0xF0;
+/// The pre-role phase B last entered, for the host's stall dump: 1 reset,
+/// 2 load, 3 point roles, 4 fan-out, 5 install interface, 6 setup, 7 release,
+/// 8 own program, 9 join, 10 join workers, 11 report, 12 done. Written by the
+/// dispatcher's B once per generation, read only on a stall.
+pub const PHASE: u64 = MAILBOX_BASE + 0xF4;
+const _: () = assert!(ENCODE_KEY + 4 <= PHASE);
+const _: () = assert!(PHASE + 4 <= MAILBOX_BASE + 0x100);
 const _: () = assert!(CAPS + 4 <= ENCODE_KEY);
 const _: () = assert!(ENCODE_KEY + 4 <= MAILBOX_BASE + 0x100);
 
