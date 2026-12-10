@@ -168,6 +168,19 @@ pub mod niu {
         0x0200 + (16 + id.0 as u64) * 4
     }
 
+    /// `NIU_MST_WRITE_REQS_OUTGOING_ID(id)` (`noc_parameters.h:107`, status
+    /// index `0x20 + id`): writes with this transaction ID that have not yet
+    /// left the NIU. Zero means every request has been read out of its source,
+    /// which is what tt-metal's source-reuse barrier waits
+    /// (`ncrisc_noc_nonposted_write_with_transaction_id_sent`,
+    /// `noc_nonblocking_api.h:754`; reached from
+    /// `noc_async_write_flushed_with_trid`, `dataflow_api.h:2790`). It is not
+    /// [`reqs_outstanding`]: leaving the NIU says nothing about the
+    /// destination having answered.
+    pub const fn write_reqs_outgoing(id: TxnId) -> u64 {
+        0x0200 + (32 + id.0 as u64) * 4
+    }
+
     /// `NIU_MST_ATOMIC_RESP_RECEIVED` (`Counters.md`, index 0): 32 bits, wraps.
     pub const ATOMIC_RESP_RECEIVED: u64 = 0x0200;
     /// `NIU_MST_RD_RESP_RECEIVED` (`Counters.md`, status index 2): every read
