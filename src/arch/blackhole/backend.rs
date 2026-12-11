@@ -349,6 +349,21 @@ pub const fn set_thread_entry(addr32: u16, value: u16) -> Result<Instruction, En
     }
 }
 
+/// `MOP`: run the thread's MOP expander. `template` selects the expander form,
+/// `count1` is one less than the iteration count, and `mask_lo` is the low 16
+/// bits of the mask (the high 16 come from [`mop_cfg`]). The layout is
+/// `WormholeB0/TensixTile/TensixCoprocessor/MOP.md`, confirmed on Blackhole by
+/// `crates/tt-tests/tests/step36_mop.rs::a_mop_expands_as_the_page_models_it`.
+pub fn mop(template: u32, count1: u32, mask_lo: u32) -> Result<Instruction, EncodeError> {
+    encode::mop(template, count1, mask_lo).map_err(EncodeError::from_isa)
+}
+
+/// `MOP_CFG`: set the high 16 bits of the MOP expander's mask
+/// (`MOP_CFG.md`, same confirmation as [`mop`]).
+pub fn mop_cfg(mask_hi: u32) -> Result<Instruction, EncodeError> {
+    encode::mop_cfg(mask_hi).map_err(EncodeError::from_isa)
+}
+
 /// One `ThreadConfig` entry under construction.
 ///
 /// Starts from a base entry value and sets fields into it, so that a `SETC16` can
